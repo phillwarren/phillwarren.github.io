@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Map | Phil Warren</title>
+<style>
+  :root { --ink:#1a1a1a; --mute:#5f6368; --line:#e3e3e3; --accent:#1f4e79; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:#fff; }
+  header { max-width:1400px; margin:0 auto; padding:28px 24px 8px; display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 24px; }
+  header h1 { font-size:1.5rem; margin:0; }
+  header a { color:var(--accent); text-decoration:none; font-weight:600; }
+  header a:hover { text-decoration:underline; }
+  .legend { max-width:1400px; margin:0 auto; padding:4px 24px 0; display:flex; flex-wrap:wrap; gap:6px 28px; color:var(--mute); font-size:0.85rem; }
+  .legend span { display:inline-flex; align-items:center; gap:8px; }
+  .legend svg { overflow:visible; }
+  .wrap { max-width:1400px; margin:0 auto; padding:8px 24px 40px; display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:24px; }
+  @media (max-width:900px) { .wrap { grid-template-columns:1fr; } }
+  #map { width:100%; height:min(84vh, 940px); border:1px solid var(--line); border-radius:8px; cursor:grab; touch-action:none; }
+  #map:active { cursor:grabbing; }
+  .hint { color:var(--mute); font-size:0.8rem; margin-top:6px; }
+  #panel { border:1px solid var(--line); border-radius:8px; padding:18px; align-self:start; position:sticky; top:16px; min-height:200px; }
+  #panel .crumb { font-size:0.75rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--mute); }
+  #panel h2 { margin:4px 0 8px; font-size:1.25rem; }
+  #panel p { margin:0 0 12px; }
+  #panel .label { font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--mute); margin:14px 0 6px; }
+  .dots { display:inline-flex; gap:5px; vertical-align:middle; margin-right:8px; }
+  .dots i { width:12px; height:12px; border-radius:50%; border:2px solid var(--c); display:inline-block; }
+  .dots i.on { background:var(--c); }
+  .chip { display:inline-block; font-size:0.78rem; border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:0 6px 6px 0; }
+  .chip.click { cursor:pointer; }
+  .chip.click:hover { border-color:var(--ink); }
+  svg text { font-family:inherit; }
+  .node { cursor:pointer; }
+  .link { fill:none; stroke-opacity:0.35; stroke-width:1.2; }
+  .faded { opacity:0.12; }
+  .sel circle { stroke:#111 !important; stroke-width:2.5px !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skill Map</h1>
+  <a href="index.html">← Projects</a>
+  <span style="color:var(--mute)">Every skill links to the experiences and projects I used it in. Generated from my skills inventory.</span>
+</header>
+<div class="legend" id="legend"></div>
+<div class="wrap">
+  <div>
+    <svg id="map" role="img" aria-label="Radial skill map"></svg>
+    <div class="hint">Hover to trace a branch · click to pin details · drag to pan · scroll or pinch to zoom · double-click to reset</div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="skills-data.js"></script>
+<script>
+const RATING = {
+  "Confident":     { level: 3, r: 7,   text: "Used across multiple projects. Could teach it; no ramp-up." },
+  "Familiar":      { level: 2, r: 5,   text: "Used it on real work. Quick to get back up to speed." },
+  "Want to build": { level: 1, r: 4.5, text: "Next on my list. Learning now or planned.", hollow: true },
+};
+
+// legend
+const lg = d3.select("#legend");
+for (const [k, v] of Object.entries(RATING)) {
+  const s = lg.append("span");
+  s.append("svg").attr("width", 16).attr("height", 16).append("circle")
+    .attr("cx", 8).attr("cy", 8).attr("r", v.r + 1)
+    .attr("fill", v.hollow ? "#fff" : "#666").attr("stroke", "#666").attr("stroke-width", 2);
+  s.append("span").html(`<b style="color:#1a1a1a">${k}</b>: ${v.text}`);
+}
+
+const root = d3.hierarchy(window.SKILLS);
+root.each(d => { d.color = d.depth === 0 ? "#1a1a1a" : (d.depth === 1 ? d.data.color : d.parent.color); });
+// inherit color down
+root.each(d => { if (d.depth > 1) d.color = d.ancestors().find(a => a.depth === 1).data.color; });
+
+const R = 340;
+d3.tree().size([2 * Math.PI, R]).separation((a, b) => (a.parent === b.parent ? 1 : 2) / a.depth)(root);
+// pull inner rings in a bit so leaf labels have room
+root.each(d => { d.y = [0, 135, 240, R][d.depth]; });
+
+const svg = d3.select("#map");
+const W = 1340;
+svg.attr("viewBox", [-W / 2, -W / 2, W, W]);
+const g = svg.append("g");
+
+const zoom = d3.zoom().scaleExtent([0.5, 4]).on("zoom", e => g.attr("transform", e.transform));
+svg.call(zoom).on("dblclick.zoom", null);
+svg.on("dblclick", () => svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity));
+
+const linkGen = d3.linkRadial().angle(d => d.x).radius(d => d.y);
+const links = g.append("g").selectAll("path").data(root.links()).join("path")
+  .attr("class", "link").attr("d", linkGen).attr("stroke", d => d.target.color);
+
+const rad = d => d.depth === 0 ? 30 : d.depth === 1 ? 10 : d.depth === 2 ? 5.5 : RATING[d.data.rating].r;
+const nodes = g.append("g").selectAll("g").data(root.descendants()).join("g")
+  .attr("class", "node")
+  .attr("transform", d => d.depth === 0 ? null : `rotate(${d.x * 180 / Math.PI - 90}) translate(${d.y},0)`);
+
+nodes.append("circle")
+  .attr("r", rad)
+  .attr("fill", d => d.depth === 3 && RATING[d.data.rating].hollow ? "#fff" : d.depth === 2 ? d3.color(d.color).brighter(0.9) : d.color)
+  .attr("stroke", d => d.color).attr("stroke-width", d => d.depth === 3 ? 2 : 1.5);
+
+// root label
+nodes.filter(d => d.depth === 0).append("text")
+  .attr("text-anchor", "middle").attr("dy", "0.35em").attr("fill", "#fff").attr("font-weight", 700).attr("font-size", 15)
+  .text("Phil");
+
+// category labels: horizontal, placed outward from the node
+// side-ways (perpendicular to the branch) so labels don't sit on the subgroup fan
+const catLabels = g.append("g").selectAll("text").data(root.children).join("text")
+  .attr("x", d => Math.sin(d.x) * d.y + (Math.abs(Math.sin(d.x)) > 0.5 ? 0 : (Math.sin(d.x) < 0 ? -16 : 16)))
+  .attr("y", d => -Math.cos(d.x) * d.y + (Math.abs(Math.sin(d.x)) > 0.5 ? -16 : 0))
+  .attr("dy", d => Math.abs(Math.sin(d.x)) > 0.5 ? "0" : "0.35em")
+  .attr("text-anchor", d => Math.abs(Math.sin(d.x)) > 0.5 ? "middle" : (Math.sin(d.x) < 0 ? "end" : "start"))
+  .attr("pointer-events", "none")
+  .attr("font-weight", 700).attr("font-size", 17).attr("fill", d => d.color)
+  .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 4)
+  .text(d => d.data.name);
+
+// subgroup + skill labels: radial
+nodes.filter(d => d.depth >= 2).append("text")
+  .attr("dy", "0.32em")
+  .attr("x", d => (d.x < Math.PI) === (d.depth === 3) ? 10 : -10)
+  .attr("text-anchor", d => (d.x < Math.PI) === (d.depth === 3) ? "start" : "end")
+  .attr("transform", d => d.x >= Math.PI ? "rotate(180)" : null)
+  .attr("font-size", d => d.depth === 2 ? 13 : 14.5)
+  .attr("font-weight", d => d.depth === 2 ? 600 : 400)
+  .attr("fill", d => d.depth === 2 ? d.color : "#222")
+  .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3)
+  .text(d => d.data.name);
+
+// ---- interaction
+let pinned = null;
+function related(d) {
+  const s = new Set(d.ancestors());
+  d.descendants().forEach(x => s.add(x));
+  return s;
+}
+function highlight(d) {
+  if (!d) { nodes.classed("faded", false); links.classed("faded", false); catLabels.classed("faded", false); return; }
+  const s = related(d);
+  nodes.classed("faded", n => !s.has(n)); catLabels.classed("faded", n => !s.has(n));
+  links.classed("faded", l => !(s.has(l.source) && s.has(l.target)));
+}
+function usedInOf(d) {
+  const out = [];
+  d.leaves().forEach(l => (l.data.usedIn || []).forEach(u => { if (!out.includes(u)) out.push(u); }));
+  return out;
+}
+function show(d) {
+  const p = d3.select("#panel").html("");
+  if (!d) {
+    p.append("div").attr("class", "crumb").text("Overview");
+    p.append("h2").text("Phil Warren");
+    p.append("p").text(`${root.leaves().length} skills across ${root.children.length} areas, from mechanical design and fabrication to experimental physics. Hover a branch to trace it; click any node for details.`);
+    p.append("div").attr("class", "label").text("Areas");
+    root.children.forEach(c => p.append("span").attr("class", "chip click").style("border-color", c.color).style("color", c.color)
+      .text(`${c.data.name} · ${c.leaves().length}`).on("click", () => pin(c)));
+    return;
+  }
+  const trail = d.ancestors().reverse().slice(1, -1).map(a => a.data.name);
+  p.append("div").attr("class", "crumb").text(trail.length ? trail.join(" › ") : "Area");
+  p.append("h2").style("color", d.depth < 3 ? d.color : null).text(d.data.name);
+  if (d.data.desc) p.append("p").text(d.data.desc);
+  if (d.depth === 3) {
+    const r = RATING[d.data.rating];
+    p.append("div").attr("class", "label").text("Rating");
+    const row = p.append("div");
+    const dots = row.append("span").attr("class", "dots").style("--c", d.color);
+    for (let i = 1; i <= 3; i++) dots.append("i").attr("class", i <= r.level ? "on" : null);
+    row.append("b").text(d.data.rating);
+    p.append("div").style("color", "var(--mute)").style("font-size", "0.85rem").text(r.text);
+  } else {
+    p.append("div").attr("class", "label").text("Branches into");
+    d.children.forEach(c => p.append("span").attr("class", "chip click").text(c.data.name).on("click", () => pin(c)));
+  }
+  const u = usedInOf(d);
+  if (u.length) {
+    p.append("div").attr("class", "label").text("Used in");
+    u.forEach(x => p.append("span").attr("class", "chip").text(x));
+  }
+}
+function pin(d) {
+  pinned = d;
+  nodes.classed("sel", n => n === d);
+  highlight(d); show(d);
+}
+nodes.on("mouseenter", (e, d) => { highlight(d); if (!pinned) show(d); })
+     .on("mouseleave", () => { highlight(pinned); if (!pinned) show(null); })
+     .on("click", (e, d) => { e.stopPropagation(); pinned === d ? (pinned = null, nodes.classed("sel", false), highlight(null), show(null)) : pin(d); });
+svg.on("click", () => { pinned = null; nodes.classed("sel", false); highlight(null); show(null); });
+show(null);
+</script>
+</body>
+</html>

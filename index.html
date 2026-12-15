@@ -22,6 +22,7 @@
   .card ul { margin:0; padding-left:20px; }
   .card img { width:100%; border:1px solid var(--line); border-radius:6px; margin-top:12px; }
   .chips span { display:inline-block; font-size:0.78rem; border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:8px 6px 0 0; color:var(--mute); }
+  .maplink { color:var(--accent); font-weight:600; text-decoration:none; }
   footer { margin-top:56px; color:var(--mute); font-size:0.85rem; }
 </style>
 </head>
@@ -33,6 +34,7 @@
     <a href="mailto:warren.p@northeastern.edu">Email</a>
     <a href="https://www.linkedin.com/in/philwarren1">LinkedIn</a>
     <a href="https://github.com/phillwarren">GitHub</a>
+    <a href="skills.html">Skill Map</a>
   </div>
 
   <p class="bio">I design and build hardware: CAD, rapid prototyping, and iteration until a part actually works. Currently a Printer Research Engineer co-op at Quadratic 3D (volumetric 3D printing) and an undergraduate researcher in Northeastern's DeLTA Lab.</p>
@@ -59,13 +61,6 @@
   </div>
 
   <div class="card">
-    <h3>Cryostat Sample-Rotation Mechanism</h3>
-    <div class="meta">DeLTA Lab, Northeastern · 2026</div>
-    <p>Designing a spring-return mechanism that rotates a small sample inside an ARPES cryostat, under ultra-high vacuum at cryogenic temperature. The design has to work within tight space, vacuum-compatible materials, and thermal constraints.</p>
-    <div class="chips"><span>Mechanism design</span><span>UHV</span><span>Cryogenics</span></div>
-  </div>
-
-  <div class="card">
     <h3>Rear Wing and Aero Bodywork</h3>
     <div class="meta">Northeastern Electric Racing · Aerodynamics Engineer · Sep 2025–Jan 2026</div>
     <p>Designed aerodynamic bodywork, mounts, airfoil ribs and spars, and weld-tab systems in SolidWorks, integrated into the car's master assembly. Optimized a multi-element rear wing with iterative CFD in Ansys Fluent, studying angle of attack and element gap for flow attachment and downforce.</p>
@@ -73,10 +68,10 @@
   </div>
 
   <div class="card">
-    <h3>Digital Simon Game</h3>
-    <div class="meta">Electronics course · Team project · Oct–Dec 2025</div>
-    <p>Built a finite state machine for the game flow (sequence generation, playback, input validation, game over), then replaced discrete logic with a microcontroller, cutting the part count from 20+ ICs to 4 core components.</p>
-    <div class="chips"><span>Digital logic</span><span>Microcontrollers</span></div>
+    <h3>Cryostat Sample-Rotation Mechanism</h3>
+    <div class="meta">DeLTA Lab, Northeastern · 2026</div>
+    <p>Designing a spring-return mechanism that rotates a small sample inside an ARPES cryostat, under ultra-high vacuum at cryogenic temperature. The design has to work within tight space, vacuum-compatible materials, and thermal constraints.</p>
+    <div class="chips"><span>Mechanism design</span><span>UHV</span><span>Cryogenics</span></div>
   </div>
 
   <div class="card">
@@ -87,17 +82,23 @@
   </div>
 
   <div class="card">
+    <h3>Digital Simon Game</h3>
+    <div class="meta">Electronics course · Team project · Oct–Dec 2025</div>
+    <p>Built a finite state machine for the game flow (sequence generation, playback, input validation, game over), then replaced discrete logic with a microcontroller, cutting the part count from 20+ ICs to 4 core components.</p>
+    <div class="chips"><span>Digital logic</span><span>Microcontrollers</span></div>
+  </div>
+
+  <div class="card">
     <h3>JARVIS HUD: Desktop AI Assistant</h3>
     <div class="meta">Personal · Jun 2026 · <a href="https://github.com/phillwarren/jarvis-hud">github.com/phillwarren/jarvis-hud</a></div>
     <p>A desktop heads-up display built with Tauri (Rust) and React, running a local LLM with live Notion tasks, weather, and system telemetry.</p>
-    <img src="images/jarvis-hud.png" alt="JARVIS HUD screenshot">
     <div class="chips"><span>Rust</span><span>React</span><span>Local LLM</span></div>
   </div>
 
   <h2>Skills</h2>
-  <p>SolidWorks · Fusion 360 · AutoCAD · engineering drawings · rapid prototyping · 3D printing (FDM, SLA) · laser cutting · DFM/DFA · machine shop · Ansys (Fluent, FEA) · Arduino · Python · MATLAB · surface metrology</p>
+  <p><a class="maplink" href="skills.html">Explore the interactive skill map →</a> 54 skills across mechanical design, fabrication, electronics, software, and experimental physics, each linked to where I used it.</p>
 
-  <footer>Interactive skill map coming soon. Last updated Dec 2026.</footer>
+  <footer>Last updated Dec 2026.</footer>
 </main>
 </body>
 </html>
