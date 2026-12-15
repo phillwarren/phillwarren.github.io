@@ -320,7 +320,7 @@ window.SKILLS = {
        "rating": "Familiar",
        "desc": "Native desktop app shell and system telemetry.",
        "usedIn": [
-        "JARVIS HUD"
+        "Personal desktop app"
        ]
       },
       {
@@ -328,7 +328,7 @@ window.SKILLS = {
        "rating": "Familiar",
        "desc": "Frontend for desktop apps.",
        "usedIn": [
-        "JARVIS HUD"
+        "Personal desktop app"
        ]
       }
      ]
@@ -392,7 +392,7 @@ window.SKILLS = {
        "rating": "Familiar",
        "desc": "Version control for analysis code and apps.",
        "usedIn": [
-        "JARVIS HUD",
+        "Personal desktop app",
         "Quadratic 3D co-op"
        ]
       }
